@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>视频展示</title>
+    <link rel="stylesheet" href="styles.css?v=1.0">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #1a1a2e;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .video-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .video-header {
+            height: 80px;
+            padding: 0 20px;
+            display: flex;
+            align-items: flex-end;
+            gap: 15px;
+            padding-bottom: 12px;
+            background: #16213e;
+        }
+        .back-btn {
+            background: #00d4ff;
+            border: none;
+            color: #000;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .back-btn:hover {
+            background: #00a8cc;
+        }
+        .viewer-title {
+            color: #fff;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .video-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;  /* 上下留出40px空白，左右20px */
+            background: #1a1a2e;
+        }
+        .video-inner-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;   /* 限制最大宽度 */
+            max-height: calc(100vh - 140px);  /* 减去header和padding */
+            aspect-ratio: 16 / 9;  /* 常见视频比例 */
+        }
+        #videoPlayer {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;  /* 保持视频比例完整显示 */
+            background: #000;
+            border-radius: 8px;
+            outline: none;
+            display: none;
+        }
+        .video-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 8px;
+            z-index: 10;
+        }
+        .video-placeholder-icon {
+            width: 60px;
+            height: 60px;
+            border: 3px solid #00d4ff;
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 15px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        .video-placeholder-icon::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 55%;
+            transform: translate(-50%, -50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid #00d4ff;
+            border-top: 9px solid transparent;
+            border-bottom: 9px solid transparent;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.05); }
+        }
+        .video-placeholder-text {
+            color: #fff;
+            font-size: 16px;
+            text-align: center;
+            max-width: 300px;
+            line-height: 1.5;
+        }
+        .video-error {
+            color: #ff4757;
+        }
+        .video-success {
+            color: #00d4ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="video-container">
+        <div class="video-header">
+            <button class="back-btn" onclick="goBack()">← 返回</button>
+        </div>
+        
+        <div class="video-wrapper">
+            <div class="video-inner-container">
+                <div class="video-placeholder" id="placeholder">
+                    <div class="video-placeholder-icon"></div>
+                    <div class="video-placeholder-text" id="placeholderText">正在加载视频...</div>
+                </div>
+                
+                <video id="videoPlayer" controls autoplay muted playsinline>
+                    <source src="" type="video/mp4">
+                    您的浏览器不支持视频播放
+                </video>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const videoConfig = {
+            intro: { title: '产品介绍', src: 'videos/product_scenario.mp4' },
+            scenario: { title: '实际场景运用', src: 'videos/product_scenario.mp4' }
+        };
+
+        function getUrlParam(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        function initVideo() {
+            const type = getUrlParam('type') || 'intro';
+            const config = videoConfig[type] || videoConfig.intro;
+            
+            const video = document.getElementById('videoPlayer');
+            const placeholder = document.getElementById('placeholder');
+            const placeholderText = document.getElementById('placeholderText');
+            
+            video.innerHTML = '';
+            const source = document.createElement('source');
+            source.src = config.src + '?ver=' + Date.now();
+            source.type = 'video/mp4';
+            video.appendChild(source);
+            video.load();
+            
+            video.addEventListener('loadedmetadata', function() {
+                placeholderText.innerHTML = '<span class="video-success">视频加载成功，即将播放...</span>';
+                setTimeout(function() {
+                    placeholder.style.display = 'none';
+                    video.style.display = 'block';
+                    video.play().catch(err => {
+                        placeholderText.innerHTML = '<span class="video-success">视频加载成功，请点击播放</span>';
+                        placeholder.style.display = 'flex';
+                    });
+                }, 500);
+            });
+            
+            video.addEventListener('error', function(e) {
+                let errorMsg = '<span class="video-error">视频加载失败</span><br>';
+                switch(video.error.code) {
+                    case 1: errorMsg += '加载被中止'; break;
+                    case 2: errorMsg += '网络错误'; break;
+                    case 3: errorMsg += '视频损坏'; break;
+                    case 4: errorMsg += '路径/格式错误'; break;
+                }
+                placeholderText.innerHTML = errorMsg;
+            });
+        }
+
+        function goBack() {
+            window.location.href = 'content.html?v=' + Date.now();
+        }
+
+        window.onload = initVideo;
+    </script>
+</body>
+</html>
